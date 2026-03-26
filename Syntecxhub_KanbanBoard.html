@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Beautiful Kanban Board</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f3f4f6;
+      min-height: 100vh;
+      padding: 1rem 1rem 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #1f2937;
+      font-size: 1.6rem;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .new-task {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border-radius: 9999px;
+      border: 1.5px solid #e5e7eb;
+      outline: none;
+      font-size: 1rem;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #taskInput:focus {
+      border-color: #6b7280;
+      box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.15);
+    }
+
+    .btn {
+      padding: 0.8rem 1.2rem;
+      border: none;
+      border-radius: 9999px;
+      background: #4f46e5;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(67, 56, 202, 0.2);
+    }
+
+    .btn-remove {
+      background: #ef4444;
+    }
+
+    .btn-remove:hover {
+      background: #dc2626;
+    }
+
+    /* Kanban layout */
+    .kanban {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      justify-content: center;
+    }
+
+    .column {
+      min-width: 280px;
+      max-width: 350px;
+      flex: 1;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+      padding: 1rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .column:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .column h2 {
+      margin-bottom: 0.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    /* Color coding */
+    #todo .column-header {
+      color: #4f46e5;
+      border-bottom: 2px solid #4f46e5;
+    }
+
+    #todo {
+      border: 1px solid #818cf8;
+    }
+
+    #doing .column-header {
+      color: #ea580c;
+      border-bottom: 2px solid #ea580c;
+    }
+
+    #doing {
+      border: 1px solid #fdba74;
+    }
+
+    #done .column-header {
+      color: #16a34a;
+      border-bottom: 2px solid #16a34a;
+    }
+
+    #done {
+      border: 1px solid #65a30d;
+    }
+
+    .column-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 2px solid #ddd;
+    }
+
+    .task-list {
+      min-height: 140px;
+      padding: 0.5rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem;
+      background: #f9fafb;
+      border-radius: 12px;
+      border: 1.5px solid #e5e7eb;
+      cursor: grab;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .task:active {
+      transform: scale(0.98);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .task.dragging {
+      opacity: 0.7;
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+
+    .delete-task {
+      font-size: 1rem;
+      padding: 0.4rem 0.6rem;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      color: #ef4444;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .delete-task:hover {
+      background: #ef4444;
+      color: #fff;
+      border-color: #dc2626;
+    }
+
+    @media (max-width: 768px) {
+      .controls {
+        flex-direction: column;
+      }
+
+      .new-task {
+        max-width: 100%;
+      }
+
+      .kanban {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Beautiful Kanban Board</h1>
+
+  <div class="controls">
+    <div class="new-task">
+      <input type="text" id="taskInput" placeholder="Enter a new task " />
+      <button id="addTask" class="btn">Add Task</button>
+    </div>
+  </div>
+
+  <div class="kanban">
+    <div id="todo" class="column">
+      <div class="column-header">
+        <h2>To‑Do</h2>
+        <button id="clearTodo" class="btn btn-remove">Clear All</button>
+      </div>
+      <div class="task-list" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+    </div>
+
+    <div id="doing" class="column">
+      <div class="column-header">
+        <h2>Doing</h2>
+        <button id="clearDoing" class="btn btn-remove">Clear All</button>
+      </div>
+      <div class="task-list" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+    </div>
+
+    <div id="done" class="column">
+      <div class="column-header">
+        <h2>Done </h2>
+        <button id="clearDone" class="btn btn-remove">Clear All</button>
+      </div>
+      <div class="task-list" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+    </div>
+  </div>
+
+  <script>
+    const TASKS_KEY = "kanbanTasks";
+
+    const taskInput = document.getElementById("taskInput");
+    const addTaskBtn = document.getElementById("addTask");
+    const clearTodoBtn = document.getElementById("clearTodo");
+    const clearDoingBtn = document.getElementById("clearDoing");
+    const clearDoneBtn = document.getElementById("clearDone");
+
+    function loadTasks() {
+      const saved = localStorage.getItem(TASKS_KEY);
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    function saveTasks(tasks) {
+      localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    }
+
+    function renderBoard() {
+      const tasks = loadTasks();
+
+      for (const status of ["todo", "doing", "done"]) {
+        const col = document.getElementById(status);
+        const list = col.querySelector(".task-list");
+        list.innerHTML = "";
+
+        tasks.forEach(task => {
+          if (task.status === status) {
+            const taskEl = createTaskElement(task);
+            list.appendChild(taskEl);
+          }
+        });
+      }
+    }
+
+    function createTaskElement(task) {
+      const taskEl = document.createElement("div");
+      taskEl.className = "task";
+      taskEl.draggable = true;
+      taskEl.id = task.id;
+
+      taskEl.innerHTML = `
+        <span>${task.content}</span>
+        <button class="delete-task" data-id="${task.id}">×</button>
+      `;
+
+      taskEl.addEventListener("dragstart", drag);
+      taskEl.addEventListener("dragend", () => {
+        taskEl.classList.remove("dragging");
+      });
+      taskEl.querySelector(".delete-task").addEventListener("click", () => {
+        deleteTask(task.id);
+      });
+
+      return taskEl;
+    }
+
+    function addTask() {
+      const content = taskInput.value.trim();
+      if (!content) return;
+
+      const tasks = loadTasks();
+      const newTask = {
+        id: "task-" + Date.now(),
+        content,
+        status: "todo"
+      };
+
+      tasks.push(newTask);
+      saveTasks(tasks);
+      renderBoard();
+      taskInput.value = "";
+      taskInput.focus();
+    }
+
+    function deleteTask(id) {
+      let tasks = loadTasks();
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks(tasks);
+      renderBoard();
+    }
+
+    function clearColumn(status) {
+      let tasks = loadTasks();
+      tasks = tasks.filter(t => t.status !== status);
+      saveTasks(tasks);
+      renderBoard();
+    }
+
+    function drag(e) {
+      e.dataTransfer.setData("text/plain", e.target.id);
+      e.target.classList.add("dragging");
+    }
+
+    function allowDrop(e) {
+      e.preventDefault();
+    }
+
+    function drop(e) {
+      e.preventDefault();
+      const data = e.dataTransfer.getData("text/plain");
+      const draggedEl = document.getElementById(data);
+      const dropTargetList = e.target.closest(".task-list");
+
+      if (!draggedEl || !dropTargetList) return;
+
+      const newStatus = dropTargetList.parentNode.id;
+      moveTask(data, newStatus);
+      dropTargetList.appendChild(draggedEl);
+    }
+
+    function moveTask(id, newStatus) {
+      let tasks = loadTasks();
+      tasks = tasks.map(task => {
+        if (task.id === id) {
+          return { ...task, status: newStatus };
+        }
+        return task;
+      });
+      saveTasks(tasks);
+    }
+
+    addTaskBtn.addEventListener("click", addTask);
+    taskInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") addTask();
+    });
+
+    clearTodoBtn.addEventListener("click", () => clearColumn("todo"));
+    clearDoingBtn.addEventListener("click", () => clearColumn("doing"));
+    clearDoneBtn.addEventListener("click", () => clearColumn("done"));
+
+    renderBoard();
+  </script>
+</body>
+</html>
